@@ -4,7 +4,7 @@
         xmlns:controls="clr-namespace:FPlayer.App.Controls"
         Style="{StaticResource FPlayerWindowStyle}"
         Title="FPlayer"
-        Width="1440" Height="840"
+        Width="1360" Height="900"
         MinWidth="380" MinHeight="160"
         Background="#0C0C0E"
         AllowDrop="True"

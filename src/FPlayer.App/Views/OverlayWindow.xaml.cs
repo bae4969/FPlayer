@@ -13,6 +13,17 @@ namespace FPlayer.App.Views;
 
 public partial class OverlayWindow : Window
 {
+    public const double SidebarWidth = 300;
+    private const double VolumeMax = 150.0;
+    private const double VolumeNormalMax = 100.0;
+
+    private static readonly Geometry ChevronLeftGeom = Geometry.Parse("M 9,3 L 4,8 L 9,13");
+    private static readonly Geometry ChevronRightGeom = Geometry.Parse("M 5,3 L 10,8 L 5,13");
+    private static readonly Geometry FullscreenEnterGeom = Geometry.Parse("M 2.5,6.5 L 2.5,2.5 L 6.5,2.5 M 11.5,2.5 L 15.5,2.5 L 15.5,6.5 M 15.5,11.5 L 15.5,15.5 L 11.5,15.5 M 6.5,15.5 L 2.5,15.5 L 2.5,11.5");
+    private static readonly Geometry FullscreenExitGeom = Geometry.Parse("M 6.5,2.5 L 6.5,6.5 L 2.5,6.5 M 11.5,2.5 L 11.5,6.5 L 15.5,6.5 M 15.5,11.5 L 11.5,11.5 L 11.5,15.5 M 2.5,11.5 L 6.5,11.5 L 6.5,15.5");
+    private static readonly SolidColorBrush OverRedBrush = new(Color.FromRgb(0xFF, 0x6B, 0x7A));
+    private static readonly SolidColorBrush NormalVolTextBrush = new(Color.FromRgb(0xC8, 0xC8, 0xD6));
+
     private readonly MainWindow _host;
     private readonly DispatcherTimer _hideTimer;
     private readonly DispatcherTimer _osdTimer;
@@ -20,7 +31,7 @@ public partial class OverlayWindow : Window
 
     private bool _isMouseOverControls;
     private bool _isDraggingSeek;
-    private bool _isUpdatingVolume;
+    private bool _isDraggingVolume;
     private bool _hasMedia;
     private bool _isAudioOnly;
     private bool _isAudioMini;
@@ -56,18 +67,17 @@ public partial class OverlayWindow : Window
     public OverlayWindow(MainWindow host)
     {
         _host = host;
-        _isUpdatingVolume = true;
         InitializeComponent();
-        _isUpdatingVolume = false;
 
         _hideTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2.5) };
         _hideTimer.Tick += (_, _) =>
         {
             _hideTimer.Stop();
-            if (_hasMedia && !_isAudioOnly && !_isPaused && !_isMouseOverControls && !_isDraggingSeek && !IsPlaylistOpen)
+            if (_hasMedia && !_isAudioOnly && !_isPaused && !_isMouseOverControls && !_isDraggingSeek && !_isDraggingVolume && !IsPlaylistOpen)
             {
                 TopBar.Visibility = Visibility.Collapsed;
                 BottomBar.Visibility = Visibility.Collapsed;
+                SidebarToggleHandle.Visibility = Visibility.Collapsed;
                 ThumbPreviewCard.Visibility = Visibility.Collapsed;
                 Cursor = Cursors.None;
             }
@@ -94,6 +104,8 @@ public partial class OverlayWindow : Window
                 PositionThumbCard(_pendingHoverX);
             }
         };
+
+        ApplyTopBarAppearance(isVideoActive: false);
     }
 
     public void ShowOsd(string message)
@@ -114,11 +126,19 @@ public partial class OverlayWindow : Window
         AudioModeOverlay.Visibility = (hasMedia && isAudioOnly) ? Visibility.Visible : Visibility.Collapsed;
         TopTitleText.Text = title;
 
+        bool isVideoActive = hasMedia && !isAudioOnly;
+        ApplyTopBarAppearance(isVideoActive);
+
         if (!hasMedia)
         {
-            TopBar.Visibility = Visibility.Collapsed;
-            BottomBar.Visibility = Visibility.Collapsed;
+            _hideTimer.Stop();
+            TopBar.Visibility = Visibility.Visible;
+            BottomBar.Visibility = Visibility.Visible;
+            SidebarToggleHandle.Visibility = Visibility.Visible;
             ThumbPreviewCard.Visibility = Visibility.Collapsed;
+            UpdatePlaybackProgress(0, 0, null, null);
+            IconPlay.Visibility = Visibility.Visible;
+            IconPause.Visibility = Visibility.Collapsed;
             Cursor = Cursors.Arrow;
             return;
         }
@@ -126,10 +146,58 @@ public partial class OverlayWindow : Window
         ShowControlsTemporarily();
     }
 
+    private void ApplyTopBarAppearance(bool isVideoActive)
+    {
+        if (isVideoActive)
+        {
+            TopBar.Background = new LinearGradientBrush(
+                Color.FromArgb(0xD4, 0x10, 0x10, 0x14),
+                Color.FromArgb(0x00, 0x10, 0x10, 0x14),
+                new Point(0, 0), new Point(0, 1));
+            TopBar.BorderThickness = new Thickness(0);
+        }
+        else
+        {
+            TopBar.Background = new SolidColorBrush(Color.FromArgb(0xE8, 0x18, 0x18, 0x1D));
+            TopBar.BorderBrush = new SolidColorBrush(Color.FromArgb(0x24, 0xFF, 0xFF, 0xFF));
+            TopBar.BorderThickness = new Thickness(0, 0, 0, 1);
+        }
+    }
+
     public void SetFramelessUiState(bool isFrameless, bool isFullscreen)
     {
         BtnTopClose.Visibility = (isFrameless || isFullscreen) ? Visibility.Visible : Visibility.Collapsed;
-        FullscreenIcon.Text = isFullscreen ? "🗗" : "⛶";
+        IconFullscreen.Data = isFullscreen ? FullscreenExitGeom : FullscreenEnterGeom;
+        ApplySidebarLayout(isFullscreen);
+    }
+
+    public void ApplySidebarLayout(bool isFullscreen)
+    {
+        if (isFullscreen)
+        {
+            Grid.SetColumn(PlaylistDrawer, 0);
+            PlaylistDrawer.HorizontalAlignment = HorizontalAlignment.Right;
+            PlaylistDrawer.Margin = new Thickness(0, 50, 0, 88);
+            PlaylistDrawer.CornerRadius = new CornerRadius(12, 0, 0, 12);
+            PlaylistDrawer.BorderThickness = new Thickness(1, 1, 0, 1);
+            PlaylistDrawer.Background = new SolidColorBrush(Color.FromArgb(0xEE, 0x1A, 0x1A, 0x20));
+            SidebarToggleHandle.Margin = IsPlaylistOpen ? new Thickness(0, 0, SidebarWidth, 0) : new Thickness(0);
+            _host.SetVideoRightDockMargin(0);
+        }
+        else
+        {
+            Grid.SetColumn(PlaylistDrawer, 1);
+            PlaylistDrawer.HorizontalAlignment = HorizontalAlignment.Stretch;
+            PlaylistDrawer.Margin = new Thickness(0);
+            PlaylistDrawer.CornerRadius = new CornerRadius(0);
+            PlaylistDrawer.BorderThickness = new Thickness(1, 0, 0, 0);
+            PlaylistDrawer.SetResourceReference(BackgroundProperty, "BaeBgAlt");
+            PlaylistDrawer.SetResourceReference(BorderBrushProperty, "BaeDivider");
+            SidebarToggleHandle.Margin = new Thickness(0);
+            _host.SetVideoRightDockMargin(IsPlaylistOpen ? SidebarWidth : 0);
+        }
+
+        SidebarHandleChevron.Data = IsPlaylistOpen ? ChevronRightGeom : ChevronLeftGeom;
     }
 
     public void SetAlwaysOnTopIndicator(bool isTopmost)
@@ -276,17 +344,60 @@ public partial class OverlayWindow : Window
     public void UpdatePauseState(bool isPaused)
     {
         _isPaused = isPaused;
-        PlayPauseIcon.Text = isPaused ? "▶" : "⏸";
+        IconPlay.Visibility = isPaused ? Visibility.Visible : Visibility.Collapsed;
+        IconPause.Visibility = isPaused ? Visibility.Collapsed : Visibility.Visible;
         if (isPaused && _hasMedia)
             ShowControlsTemporarily();
     }
 
     public void UpdateVolumeState(double volume, bool isMuted)
     {
-        _isUpdatingVolume = true;
-        VolumeSlider.Value = Math.Clamp(volume, 0, 150);
-        MuteIcon.Text = (isMuted || volume <= 0) ? "🔇" : (volume < 50 ? "🔉" : "🔊");
-        _isUpdatingVolume = false;
+        double clamped = Math.Clamp(volume, 0, VolumeMax);
+        double effective = isMuted ? 0 : clamped;
+        bool isOver = !isMuted && clamped > VolumeNormalMax;
+
+        // Speaker wave / mute icon
+        if (isMuted || clamped <= 0)
+        {
+            IconVolWave1.Visibility = Visibility.Collapsed;
+            IconVolWave2.Visibility = Visibility.Collapsed;
+            IconVolMuteX.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            IconVolMuteX.Visibility = Visibility.Collapsed;
+            IconVolWave1.Visibility = Visibility.Visible;
+            IconVolWave2.Visibility = clamped >= 50 ? Visibility.Visible : Visibility.Collapsed;
+            var waveBrush = isOver ? OverRedBrush : new SolidColorBrush(Color.FromRgb(0xF0, 0xF0, 0xF8));
+            IconVolWave1.Stroke = waveBrush;
+            IconVolWave2.Stroke = waveBrush;
+        }
+
+        // 2-Zone Volume Track: 0..100% = 0..64px (violet), 100..150% = 64..96px (red over zone)
+        double totalW = VolumeBarHost.Width; // 96
+        double normalZoneW = totalW * (VolumeNormalMax / VolumeMax); // 64
+        double normalFillW = Math.Min(effective, VolumeNormalMax) / VolumeNormalMax * normalZoneW;
+        double overFillW = Math.Max(0, effective - VolumeNormalMax) / (VolumeMax - VolumeNormalMax) * (totalW - normalZoneW);
+        double thumbX = (effective / VolumeMax) * totalW;
+
+        VolumeNormalFill.Width = normalFillW;
+        VolumeOverFill.Width = overFillW;
+        VolumeThumbDot.Margin = new Thickness(Math.Clamp(thumbX - 6, 0, totalW - 12), 0, 0, 0);
+
+        if (isOver)
+        {
+            VolumeThumbDot.Fill = OverRedBrush;
+            VolumePercentText.Foreground = OverRedBrush;
+            VolumePercentText.FontWeight = FontWeights.Bold;
+        }
+        else
+        {
+            VolumeThumbDot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, "BaeAccent");
+            VolumePercentText.Foreground = NormalVolTextBrush;
+            VolumePercentText.FontWeight = FontWeights.Normal;
+        }
+
+        VolumePercentText.Text = isMuted ? "0%" : $"{(int)Math.Round(clamped)}%";
     }
 
     public void UpdateSpeedState(double speed)
@@ -294,44 +405,127 @@ public partial class OverlayWindow : Window
         BtnSpeedChip.Content = $"{speed:0.0#}x";
     }
 
-    public void UpdatePlaylist(IReadOnlyList<PlaylistItem> items, int currentIndex)
+    public void UpdatePlaylist(IReadOnlyList<PlaylistItem> items, int currentIndex, RepeatMode repeatMode, bool isShuffle)
     {
         PlaylistHeaderText.Text = $"재생목록 ({items.Count})";
+        PlaylistEmptyHint.Visibility = items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         PlaylistListBox.Items.Clear();
+
         for (int i = 0; i < items.Count; i++)
         {
             var item = items[i];
+            int idx = i;
+            bool isCurrent = i == currentIndex;
+
+            var row = new Grid();
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
             var icon = item.Kind == MediaKind.Audio ? "♫" : "▶";
-            PlaylistListBox.Items.Add(new TextBlock
+            var label = new TextBlock
             {
-                Text = $"{(i == currentIndex ? icon : "  ")} {item.FileName}",
+                Text = $"{(isCurrent ? icon : $"{i + 1}.")}  {item.FileName}",
                 TextTrimming = TextTrimming.CharacterEllipsis,
-                Foreground = i == currentIndex
-                    ? (Brush)FindResource("BaeAccentFg")
-                    : new SolidColorBrush(Color.FromRgb(0xE2, 0xE2, 0xEC)),
-                FontWeight = i == currentIndex ? FontWeights.SemiBold : FontWeights.Normal,
-                FontSize = 12.5
-            });
+                VerticalAlignment = VerticalAlignment.Center,
+                FontWeight = isCurrent ? FontWeights.SemiBold : FontWeights.Normal,
+                FontSize = 12.2,
+                ToolTip = item.FilePath
+            };
+            label.SetResourceReference(TextBlock.ForegroundProperty, isCurrent ? "BaeAccentFg" : "BaeTextPrimary");
+            Grid.SetColumn(label, 0);
+
+            var delBtn = new Button
+            {
+                Style = (Style)FindResource("GhostButton"),
+                Content = "✕",
+                Width = 22,
+                Height = 22,
+                MinHeight = 22,
+                Padding = new Thickness(0),
+                FontSize = 10,
+                Margin = new Thickness(4, 0, 0, 0),
+                ToolTip = "목록에서 제거"
+            };
+            delBtn.Click += (s, args) =>
+            {
+                args.Handled = true;
+                _host.RemovePlaylistItem(idx);
+            };
+            Grid.SetColumn(delBtn, 1);
+
+            row.Children.Add(label);
+            row.Children.Add(delBtn);
+            PlaylistListBox.Items.Add(row);
         }
+
         if (currentIndex >= 0 && currentIndex < PlaylistListBox.Items.Count)
             PlaylistListBox.SelectedIndex = currentIndex;
+
+        RepeatModeText.Text = repeatMode switch
+        {
+            RepeatMode.All => "반복: 전체",
+            RepeatMode.One => "반복: 한곡",
+            _ => "반복: 끔"
+        };
+        BtnRepeatMode.SetResourceReference(ForegroundProperty, repeatMode == RepeatMode.Off ? "BaeTextMuted" : "BaeAccentFg");
+
+        ShuffleModeText.Text = isShuffle ? "셔플: 켬" : "셔플: 끔";
+        BtnShuffleMode.SetResourceReference(ForegroundProperty, isShuffle ? "BaeAccentFg" : "BaeTextMuted");
     }
 
     public void TogglePlaylistDrawer()
     {
         PlaylistDrawer.Visibility = IsPlaylistOpen ? Visibility.Collapsed : Visibility.Visible;
-        if (IsPlaylistOpen) ShowControlsTemporarily();
+        ApplySidebarLayout(_host.IsFullscreen);
+        if (IsPlaylistOpen)
+            ShowControlsTemporarily();
     }
 
     public void ShowControlsTemporarily()
     {
-        if (!_hasMedia) return;
         Cursor = Cursors.Arrow;
         TopBar.Visibility = Visibility.Visible;
         BottomBar.Visibility = Visibility.Visible;
+        SidebarToggleHandle.Visibility = Visibility.Visible;
         _hideTimer.Stop();
-        if (!_isAudioOnly && !_isPaused)
+        if (_hasMedia && !_isAudioOnly && !_isPaused)
             _hideTimer.Start();
+    }
+
+    // ── Custom 2-Zone Volume Bar Mouse Handling (with gentle snap at 100%) ──
+
+    private void ApplyVolumeFromMouseX(double x)
+    {
+        double w = VolumeBarHost.Width;
+        double raw = Math.Clamp(x / w, 0, 1) * VolumeMax;
+        // Gentle magnetic snap to 100% boundary for effortless normal-max selection
+        double snapped = Math.Abs(raw - 100.0) <= 3.0 ? 100.0 : Math.Round(raw);
+        UpdateVolumeState(snapped, isMuted: false);
+        _host.SetVolume(snapped);
+    }
+
+    private void OnVolumeBarMouseDown(object sender, MouseButtonEventArgs e)
+    {
+        _isDraggingVolume = true;
+        VolumeBarHost.CaptureMouse();
+        ApplyVolumeFromMouseX(e.GetPosition(VolumeBarHost).X);
+        e.Handled = true;
+    }
+
+    private void OnVolumeBarMouseMove(object sender, MouseEventArgs e)
+    {
+        if (!_isDraggingVolume) return;
+        ApplyVolumeFromMouseX(e.GetPosition(VolumeBarHost).X);
+    }
+
+    private void OnVolumeBarMouseUp(object sender, MouseButtonEventArgs e)
+    {
+        if (_isDraggingVolume)
+        {
+            _isDraggingVolume = false;
+            VolumeBarHost.ReleaseMouseCapture();
+            e.Handled = true;
+        }
     }
 
     // ── Seek Bar Mouse Handling + Hover Thumbnail Preview ───────────────────
@@ -354,7 +548,7 @@ public partial class OverlayWindow : Window
 
         ThumbPreviewTimeText.Text = FormatTime(hoverSec);
         ThumbPreviewCard.Visibility = Visibility.Visible;
-        _pendingHoverX = e.GetPosition(RootGrid).X;
+        _pendingHoverX = e.GetPosition(MainStageGrid).X;
         PositionThumbCard(_pendingHoverX);
 
         if (!_isAudioOnly && App.Settings.EnableHoverThumbnail)
@@ -369,13 +563,13 @@ public partial class OverlayWindow : Window
         }
     }
 
-    private void PositionThumbCard(double mouseXInRoot)
+    private void PositionThumbCard(double mouseXInStage)
     {
         ThumbPreviewCard.UpdateLayout();
         double cardW = ThumbPreviewCard.ActualWidth > 0 ? ThumbPreviewCard.ActualWidth : 210;
         double cardH = ThumbPreviewCard.ActualHeight > 0 ? ThumbPreviewCard.ActualHeight : 140;
-        double left = Math.Clamp(mouseXInRoot - cardW / 2, 12, Math.Max(12, RootGrid.ActualWidth - cardW - 12));
-        double top = Math.Max(52, RootGrid.ActualHeight - BottomBar.ActualHeight - cardH - 18);
+        double left = Math.Clamp(mouseXInStage - cardW / 2, 12, Math.Max(12, MainStageGrid.ActualWidth - cardW - 12));
+        double top = Math.Max(52, MainStageGrid.ActualHeight - BottomBar.ActualHeight - cardH - 18);
         Canvas.SetLeft(ThumbPreviewCard, left);
         Canvas.SetTop(ThumbPreviewCard, top);
     }
@@ -418,7 +612,7 @@ public partial class OverlayWindow : Window
 
     private void OnOverlayMouseLeave(object sender, MouseEventArgs e)
     {
-        if (_hasMedia && !_isAudioOnly && !_isPaused && !_isDraggingSeek && !IsPlaylistOpen)
+        if (_hasMedia && !_isAudioOnly && !_isPaused && !_isDraggingSeek && !_isDraggingVolume && !IsPlaylistOpen)
         {
             _hideTimer.Stop();
             _hideTimer.Start();
@@ -427,6 +621,9 @@ public partial class OverlayWindow : Window
 
     private void OnOverlayMouseWheel(object sender, MouseWheelEventArgs e)
     {
+        if (IsPlaylistOpen && PlaylistDrawer.IsMouseOver)
+            return;
+
         _host.AdjustVolume(e.Delta > 0 ? 5 : -5);
         e.Handled = true;
     }
@@ -487,14 +684,29 @@ public partial class OverlayWindow : Window
         e.Handled = true;
     }
 
+    private void OnPlaylistDrop(object sender, DragEventArgs e)
+    {
+        if (e.Data.GetData(DataFormats.FileDrop) is string[] files && files.Length > 0)
+            _host.AddFilesToPlaylist(files);
+        e.Handled = true;
+    }
+
     private void OnControlsMouseEnter(object sender, MouseEventArgs e) => _isMouseOverControls = true;
     private void OnControlsMouseLeave(object sender, MouseEventArgs e) => _isMouseOverControls = false;
 
     // ── Button Click Handlers ───────────────────────────────────────────────
 
     private void OnOpenFileClick(object sender, RoutedEventArgs e) => _host.OpenFileDialog();
+    private void OnOpenFolderClick(object sender, RoutedEventArgs e) => _host.OpenFolderDialog();
+    private void OnOpenSubtitleClick(object sender, RoutedEventArgs e) => _host.OpenSubtitleDialog();
     private void OnSettingsClick(object sender, RoutedEventArgs e) => _host.OpenSettingsDialog();
-    private void OnPlayPauseClick(object sender, RoutedEventArgs e) => _host.TogglePause();
+    private void OnPlayPauseClick(object sender, RoutedEventArgs e)
+    {
+        if (!_hasMedia)
+            _host.OpenFileDialog();
+        else
+            _host.TogglePause();
+    }
     private void OnPrevFileClick(object sender, RoutedEventArgs e) => _host.PlayPreviousFile();
     private void OnNextFileClick(object sender, RoutedEventArgs e) => _host.PlayNextFile();
     private void OnMuteClick(object sender, RoutedEventArgs e) => _host.ToggleMute();
@@ -503,17 +715,15 @@ public partial class OverlayWindow : Window
     private void OnVideoAdjustClick(object sender, RoutedEventArgs e) => _host.OpenVideoAdjustDialog();
     private void OnScreenshotClick(object sender, RoutedEventArgs e) => _host.CaptureScreenshot(includeSubtitles: false);
     private void OnTogglePlaylistClick(object sender, RoutedEventArgs e) => TogglePlaylistDrawer();
+    private void OnAddFilesToPlaylistClick(object sender, RoutedEventArgs e) => _host.AddFilesDialog();
+    private void OnClearPlaylistClick(object sender, RoutedEventArgs e) => _host.ClearPlaylist();
+    private void OnRepeatModeClick(object sender, RoutedEventArgs e) => _host.CycleRepeatMode();
+    private void OnShuffleModeClick(object sender, RoutedEventArgs e) => _host.ToggleShuffleMode();
     private void OnFullscreenClick(object sender, RoutedEventArgs e) => _host.ToggleFullscreen();
     private void OnPinClick(object sender, RoutedEventArgs e) => _host.ToggleAlwaysOnTop();
     private void OnFramelessClick(object sender, RoutedEventArgs e) => _host.ToggleFramelessMode();
     private void OnToggleAudioMiniClick(object sender, RoutedEventArgs e) => _host.ToggleAudioMiniMode();
     private void OnCloseAppClick(object sender, RoutedEventArgs e) => _host.Close();
-
-    private void OnVolumeSliderChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
-    {
-        if (_isUpdatingVolume || !IsLoaded) return;
-        _host.SetVolume(e.NewValue);
-    }
 
     private void OnPlaylistItemDoubleClick(object sender, MouseButtonEventArgs e)
     {

@@ -74,8 +74,8 @@ public partial class MainWindow : Window
         }
         else
         {
-            Width = Math.Min(1440, work.Width * 0.9);
-            Height = Math.Min(840, work.Height * 0.9);
+            Width = Math.Min(1360, work.Width * 0.9);
+            Height = Math.Min(900, work.Height * 0.9);
         }
         Topmost = s.AlwaysOnTop;
     }
@@ -150,8 +150,12 @@ public partial class MainWindow : Window
             {
                 if (_player?.CurrentFilePath != null)
                     _resumeStore.SavePosition(_player.CurrentFilePath, _player.Duration, _player.Duration);
-                if (_playlist.HasNext)
-                    PlayNextFile();
+                var next = _playlist.MoveNext(isAutoAdvance: true);
+                if (next != null)
+                {
+                    OpenMediaFile(next.FilePath, reloadFolderPlaylist: false);
+                    _overlay?.ShowOsd($"재생: {next.FileName}");
+                }
             }
         });
     }
@@ -163,11 +167,21 @@ public partial class MainWindow : Window
         var name = Path.GetFileName(file);
         Title = $"{name} — FPlayer";
         _overlay?.SetMediaState(true, name, _player.IsAudioOnly);
-        _overlay?.UpdatePlaylist(_playlist.Items, _playlist.CurrentIndex);
+        RefreshPlaylistUi();
         UpdateAudioModeUi(_player.Metadata);
 
         if (!_player.IsAudioOnly && _isAudioMiniMode)
             ToggleAudioMiniMode();
+    }
+
+    public void SetVideoRightDockMargin(double rightWidth)
+    {
+        VideoHost.Margin = new Thickness(0, 0, Math.Max(0, rightWidth), 0);
+    }
+
+    private void RefreshPlaylistUi()
+    {
+        _overlay?.UpdatePlaylist(_playlist.Items, _playlist.CurrentIndex, _playlist.RepeatMode, _playlist.IsShuffle);
     }
 
     private void UpdateAudioModeUi(MediaMetadataInfo meta)
@@ -233,13 +247,25 @@ public partial class MainWindow : Window
 
         double? resumePos = App.Settings.ResumePlayback ? _resumeStore.GetResumePosition(filePath) : null;
         _player.LoadFile(filePath, resumePos);
-        _overlay?.UpdatePlaylist(_playlist.Items, _playlist.CurrentIndex);
+        RefreshPlaylistUi();
         if (resumePos is > 2.0)
             _overlay?.ShowOsd($"이어보기 {OverlayWindow.FormatTime(resumePos.Value)}");
     }
 
     public void HandleDroppedFiles(string[] files)
     {
+        // If a folder is dropped, load all playable media inside it
+        if (files.Length == 1 && Directory.Exists(files[0]))
+        {
+            var first = _playlist.LoadFromFolder(files[0]);
+            if (first != null)
+            {
+                OpenMediaFile(first.FilePath, reloadFolderPlaylist: false);
+                _overlay?.ShowOsd($"폴더 로드 ({_playlist.Items.Count}개)");
+            }
+            return;
+        }
+
         var playable = files.Where(MediaFormats.IsPlayable).ToList();
         var subs = files.Where(MediaFormats.IsSubtitle).ToList();
 
@@ -249,12 +275,91 @@ public partial class MainWindow : Window
             if (playable.Count > 1)
             {
                 _playlist.AddFiles(playable.Skip(1));
-                _overlay?.UpdatePlaylist(_playlist.Items, _playlist.CurrentIndex);
+                RefreshPlaylistUi();
             }
         }
 
         foreach (var sub in subs)
             LoadExternalSubtitle(sub);
+    }
+
+    public void AddFilesToPlaylist(string[] files)
+    {
+        var expanded = new List<string>();
+        foreach (var f in files)
+        {
+            if (Directory.Exists(f))
+                expanded.AddRange(Directory.EnumerateFiles(f).Where(MediaFormats.IsPlayable).OrderBy(Path.GetFileName, NaturalStringComparer.Instance));
+            else if (MediaFormats.IsPlayable(f))
+                expanded.Add(f);
+        }
+
+        int added = _playlist.AddFiles(expanded);
+        RefreshPlaylistUi();
+        if (added > 0)
+            _overlay?.ShowOsd($"재생목록에 {added}개 추가됨");
+    }
+
+    public void AddFilesDialog()
+    {
+        var dlg = new OpenFileDialog
+        {
+            Title = "재생목록에 파일 추가",
+            Multiselect = true,
+            Filter = "미디어 파일|*.mp4;*.mkv;*.avi;*.mov;*.webm;*.wmv;*.ts;*.m4v;*.flv;*.mpg;*.mp3;*.flac;*.wav;*.aac;*.ogg;*.m4a;*.opus;*.wma|모든 파일|*.*"
+        };
+        if (dlg.ShowDialog(this) == true && dlg.FileNames.Length > 0)
+            AddFilesToPlaylist(dlg.FileNames);
+    }
+
+    public void OpenFolderDialog()
+    {
+        var dlg = new OpenFolderDialog { Title = "미디어 폴더 열기" };
+        if (dlg.ShowDialog(this) == true && !string.IsNullOrWhiteSpace(dlg.FolderName))
+        {
+            var first = _playlist.LoadFromFolder(dlg.FolderName);
+            if (first != null)
+            {
+                OpenMediaFile(first.FilePath, reloadFolderPlaylist: false);
+                _overlay?.ShowOsd($"폴더 로드 ({_playlist.Items.Count}개)");
+            }
+            else
+            {
+                _overlay?.ShowOsd("재생 가능한 미디어 파일이 없습니다");
+            }
+        }
+    }
+
+    public void RemovePlaylistItem(int index)
+    {
+        if (_playlist.RemoveAt(index))
+            RefreshPlaylistUi();
+    }
+
+    public void ClearPlaylist()
+    {
+        _playlist.Clear();
+        RefreshPlaylistUi();
+        _overlay?.ShowOsd("재생목록 비움");
+    }
+
+    public void CycleRepeatMode()
+    {
+        var mode = _playlist.CycleRepeatMode();
+        RefreshPlaylistUi();
+        _overlay?.ShowOsd(mode switch
+        {
+            RepeatMode.All => "반복: 전체 반복",
+            RepeatMode.One => "반복: 한 곡 반복",
+            _ => "반복: 끔"
+        });
+    }
+
+    public void ToggleShuffleMode()
+    {
+        _playlist.IsShuffle = !_playlist.IsShuffle;
+        RefreshPlaylistUi();
+        _overlay?.ShowOsd(_playlist.IsShuffle ? "셔플: 켜짐" : "셔플: 꺼짐");
     }
 
     public void LoadExternalSubtitle(string subPath)

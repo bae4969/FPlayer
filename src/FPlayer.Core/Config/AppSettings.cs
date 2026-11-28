@@ -35,8 +35,8 @@ public sealed class AppSettings
     public string ScreenshotDirectory { get; set; } = ""; // empty -> Pictures\FPlayer
 
     // Window bounds & state
-    public double WindowWidth { get; set; } = 1440;
-    public double WindowHeight { get; set; } = 840;
+    public double WindowWidth { get; set; } = 1360;
+    public double WindowHeight { get; set; } = 900;
     public double? WindowLeft { get; set; }
     public double? WindowTop { get; set; }
     public bool WindowMaximized { get; set; } = false;
