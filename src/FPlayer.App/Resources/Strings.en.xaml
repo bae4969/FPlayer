@@ -5,6 +5,10 @@
     <sys:String x:Key="EmptyHeadline">Drop a video or audio file here, or open one</sys:String>
     <sys:String x:Key="EmptyHint">Supports MP4 · MKV · AVI · MOV · MP3 · FLAC · SMI/SRT/ASS Subtitles</sys:String>
     <sys:String x:Key="BtnOpenFile">Open File</sys:String>
+    <sys:String x:Key="BtnOpenFolder">Open Folder</sys:String>
+    <sys:String x:Key="BtnOpenSub">Subtitle</sys:String>
+    <sys:String x:Key="BtnAddFiles">Add</sys:String>
+    <sys:String x:Key="BtnClearList">Clear</sys:String>
     <sys:String x:Key="BtnSettings">Settings</sys:String>
     <sys:String x:Key="BtnClose">Close</sys:String>
     <sys:String x:Key="BtnReset">Reset</sys:String>

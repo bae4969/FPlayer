@@ -38,6 +38,46 @@ public class PlaylistAndResumeTests
             Assert.Null(pl.MoveNext());
             Assert.Equal("ep2.mp4", pl.MovePrevious()!.FileName);
             Assert.Equal("ep1.mp4", pl.MovePrevious()!.FileName);
+
+            // Repeat All wraps around
+            pl.RepeatMode = RepeatMode.All;
+            Assert.Equal("ep10.mp4", pl.MovePrevious()!.FileName);
+            Assert.Equal("ep1.mp4", pl.MoveNext()!.FileName);
+
+            // Repeat One stays on current during auto-advance
+            pl.RepeatMode = RepeatMode.One;
+            Assert.Equal("ep1.mp4", pl.MoveNext(isAutoAdvance: true)!.FileName);
+
+            // Remove item keeps index valid
+            Assert.True(pl.RemoveAt(0));
+            Assert.Equal(2, pl.Items.Count);
+            Assert.Equal(0, pl.CurrentIndex);
+            Assert.Equal("ep2.mp4", pl.CurrentItem!.FileName);
+        }
+        finally
+        {
+            Directory.Delete(tmpDir, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void LoadFromFolderLoadsPlayableFilesSortedNaturally()
+    {
+        var tmpDir = Path.Combine(Path.GetTempPath(), "fplayer_folder_test_" + Guid.NewGuid().ToString("N")[..8]);
+        Directory.CreateDirectory(tmpDir);
+        try
+        {
+            File.WriteAllBytes(Path.Combine(tmpDir, "track10.mp3"), []);
+            File.WriteAllBytes(Path.Combine(tmpDir, "track2.mp3"), []);
+            File.WriteAllText(Path.Combine(tmpDir, "readme.txt"), "skip");
+
+            var pl = new PlaylistService();
+            var first = pl.LoadFromFolder(tmpDir);
+
+            Assert.NotNull(first);
+            Assert.Equal("track2.mp3", first!.FileName);
+            Assert.Equal(2, pl.Items.Count);
+            Assert.Equal("track10.mp3", pl.MoveNext()!.FileName);
         }
         finally
         {

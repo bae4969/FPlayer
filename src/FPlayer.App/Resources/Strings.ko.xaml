@@ -5,6 +5,10 @@
     <sys:String x:Key="EmptyHeadline">영상·음원 파일을 드래그하거나 열어주세요</sys:String>
     <sys:String x:Key="EmptyHint">MP4 · MKV · AVI · MOV · MP3 · FLAC · SMI/SRT/ASS 자막 지원</sys:String>
     <sys:String x:Key="BtnOpenFile">파일 열기</sys:String>
+    <sys:String x:Key="BtnOpenFolder">폴더 열기</sys:String>
+    <sys:String x:Key="BtnOpenSub">자막 열기</sys:String>
+    <sys:String x:Key="BtnAddFiles">추가</sys:String>
+    <sys:String x:Key="BtnClearList">비우기</sys:String>
     <sys:String x:Key="BtnSettings">설정</sys:String>
     <sys:String x:Key="BtnClose">닫기</sys:String>
     <sys:String x:Key="BtnReset">초기화</sys:String>
