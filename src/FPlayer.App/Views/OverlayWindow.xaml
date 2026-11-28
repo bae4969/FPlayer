@@ -1,0 +1,319 @@
+<Window x:Class="FPlayer.App.Views.OverlayWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="FPlayer"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="#01000000"
+        ShowInTaskbar="False"
+        ShowActivated="False"
+        ResizeMode="NoResize"
+        AllowDrop="True"
+        FontFamily="Segoe UI Variable Text, Malgun Gothic, Segoe UI"
+        PreviewKeyDown="OnOverlayPreviewKeyDown"
+        MouseMove="OnOverlayMouseMove"
+        MouseLeave="OnOverlayMouseLeave"
+        MouseWheel="OnOverlayMouseWheel"
+        DragOver="OnOverlayDragOver"
+        Drop="OnOverlayDrop">
+    <Grid x:Name="RootGrid">
+        <!-- Hit-test backdrop for click / double-click / drag-move / right-click menu -->
+        <Border x:Name="InteractionSurface" Background="Transparent"
+                MouseLeftButtonDown="OnSurfaceMouseLeftButtonDown"
+                MouseRightButtonUp="OnSurfaceMouseRightButtonUp"/>
+
+        <!-- IDLE EMPTY LANDING VIEW -->
+        <Grid x:Name="EmptyStateOverlay" Background="{DynamicResource BaeBg}" Visibility="Visible"
+              MouseLeftButtonDown="OnSurfaceMouseLeftButtonDown"
+              MouseRightButtonUp="OnSurfaceMouseRightButtonUp">
+            <Border Style="{StaticResource SurfaceCard}" MaxWidth="460" Padding="32,28"
+                    HorizontalAlignment="Center" VerticalAlignment="Center">
+                <StackPanel HorizontalAlignment="Center">
+                    <Border Width="56" Height="56" CornerRadius="14" Background="{DynamicResource BaeAccentTint}"
+                            BorderBrush="{DynamicResource BaeBorder}" BorderThickness="1" HorizontalAlignment="Center" Margin="0,0,0,16">
+                        <Path Data="M 0,0 L 20,12 L 0,24 Z" Fill="{DynamicResource BaeAccentFg}"
+                              Width="20" Height="24" Stretch="Uniform" Margin="3,0,0,0"
+                              HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <TextBlock Text="FPlayer" FontSize="22" FontWeight="Bold" HorizontalAlignment="Center"
+                               Foreground="{DynamicResource BaeTextPrimary}" Margin="0,0,0,6"/>
+                    <TextBlock Text="{DynamicResource EmptyHeadline}" FontSize="13.5" HorizontalAlignment="Center"
+                               Foreground="{DynamicResource BaeTextMuted}" TextAlignment="Center" Margin="0,0,0,6"/>
+                    <TextBlock Text="{DynamicResource EmptyHint}" FontSize="11.5" HorizontalAlignment="Center"
+                               Foreground="{DynamicResource BaeTextDim}" TextAlignment="Center" Margin="0,0,0,22"/>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                        <Button Style="{StaticResource PrimaryButton}" Content="{DynamicResource BtnOpenFile}"
+                                Click="OnOpenFileClick" MinWidth="120" Margin="0,0,10,0"/>
+                        <Button Style="{StaticResource SecondaryButton}" Content="{DynamicResource BtnSettings}"
+                                Click="OnSettingsClick" MinWidth="96"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- AUDIO-ONLY MODE VIEW (Album Art + Metadata + LRC Synced Lyrics) -->
+        <Grid x:Name="AudioModeOverlay" Background="{DynamicResource BaeBg}" Visibility="Collapsed"
+              MouseLeftButtonDown="OnSurfaceMouseLeftButtonDown"
+              MouseRightButtonUp="OnSurfaceMouseRightButtonUp">
+            <!-- Full Audio Layout -->
+            <Grid x:Name="AudioFullPanel" Margin="32,56,32,96" MaxWidth="760" VerticalAlignment="Center">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="28"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- Album Art Card -->
+                <Border Grid.Column="0" Width="200" Height="200" CornerRadius="16"
+                        Background="{DynamicResource BaeSurface}" BorderBrush="{DynamicResource BaeBorder}"
+                        BorderThickness="1" ClipToBounds="True" VerticalAlignment="Center">
+                    <Grid>
+                        <StackPanel x:Name="AudioArtPlaceholder" HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <TextBlock Text="♫" FontSize="64" Foreground="{DynamicResource BaeAccentFg}" HorizontalAlignment="Center"/>
+                            <TextBlock x:Name="AudioFormatBadge" Text="AUDIO" FontSize="11" FontWeight="Bold"
+                                       Foreground="{DynamicResource BaeTextDim}" HorizontalAlignment="Center" Margin="0,6,0,0"/>
+                        </StackPanel>
+                        <Image x:Name="AudioCoverImage" Stretch="UniformToFill" Visibility="Collapsed"/>
+                    </Grid>
+                </Border>
+
+                <!-- Track Info & LRC Lyrics -->
+                <Grid Grid.Column="2" VerticalAlignment="Center">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <DockPanel Grid.Row="0" Margin="0,0,0,4">
+                        <Button DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}" Content="미니 모드"
+                                Click="OnToggleAudioMiniClick" Padding="10,4" MinHeight="28" FontSize="11.5" Margin="10,0,0,0"/>
+                        <TextBlock x:Name="AudioTitleText" Text="Track Title" FontSize="20" FontWeight="Bold"
+                                   Foreground="{DynamicResource BaeTextPrimary}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                    </DockPanel>
+                    <TextBlock Grid.Row="1" x:Name="AudioArtistAlbumText" Text="" FontSize="13"
+                               Foreground="{DynamicResource BaeTextMuted}" TextTrimming="CharacterEllipsis" Margin="0,0,0,18"/>
+
+                    <!-- Synced LRC Lyrics Card -->
+                    <Border Grid.Row="2" Style="{StaticResource SurfaceCard}" Padding="16,14" MinHeight="126">
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock x:Name="LyricPrevText" Text="" FontSize="12.5" Foreground="{DynamicResource BaeTextDim}"
+                                       TextAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,0,8"/>
+                            <TextBlock x:Name="LyricCurrentText" Text="{DynamicResource AudioNoLyrics}" FontSize="15.5" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource BaeAccentFg}" TextAlignment="Center" TextWrapping="Wrap" Margin="0,0,0,8"/>
+                            <TextBlock x:Name="LyricNextText" Text="" FontSize="12.5" Foreground="{DynamicResource BaeTextMuted}"
+                                       TextAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </Grid>
+
+            <!-- Compact Audio Mini Layout -->
+            <Grid x:Name="AudioMiniPanel" Visibility="Collapsed" Margin="16,12,16,74" VerticalAlignment="Center">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="52"/>
+                    <ColumnDefinition Width="12"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <Border Grid.Column="0" Width="52" Height="52" CornerRadius="10"
+                        Background="{DynamicResource BaeSurface}" BorderBrush="{DynamicResource BaeBorder}" BorderThickness="1" ClipToBounds="True">
+                    <Grid>
+                        <TextBlock x:Name="MiniArtPlaceholder" Text="♫" FontSize="24" Foreground="{DynamicResource BaeAccentFg}"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        <Image x:Name="MiniCoverImage" Stretch="UniformToFill" Visibility="Collapsed"/>
+                    </Grid>
+                </Border>
+                <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                    <TextBlock x:Name="MiniTitleText" Text="" FontSize="13.5" FontWeight="SemiBold"
+                               Foreground="{DynamicResource BaeTextPrimary}" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock x:Name="MiniSubText" Text="" FontSize="11.5"
+                               Foreground="{DynamicResource BaeAccentFg}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
+                </StackPanel>
+                <Button Grid.Column="3" Style="{StaticResource GhostButton}" Content="확장"
+                        Click="OnToggleAudioMiniClick" Padding="8,4" MinHeight="28" FontSize="11.5"/>
+            </Grid>
+        </Grid>
+
+        <!-- TOP OVERLAY HEADER BAR -->
+        <Border x:Name="TopBar" VerticalAlignment="Top" Height="46" Padding="14,0"
+                Visibility="Collapsed" MouseLeftButtonDown="OnTopBarDrag">
+            <Border.Background>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                    <GradientStop Color="#CC101014" Offset="0"/>
+                    <GradientStop Color="#00101014" Offset="1"/>
+                </LinearGradientBrush>
+            </Border.Background>
+            <DockPanel LastChildFill="True">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Border x:Name="StatusChipAb" Background="#CC6D28D9" CornerRadius="6" Padding="7,2" Margin="0,0,6,0" Visibility="Collapsed">
+                        <TextBlock x:Name="StatusChipAbText" Text="A-B" FontSize="11" FontWeight="SemiBold" Foreground="#FFFFFF"/>
+                    </Border>
+                    <Button x:Name="BtnTopPin" Style="{StaticResource OverlayIconButton}" ToolTip="항상 위 (Ctrl+T)" Click="OnPinClick">
+                        <TextBlock Text="📌" FontSize="12"/>
+                    </Button>
+                    <Button x:Name="BtnTopFrameless" Style="{StaticResource OverlayIconButton}" ToolTip="프레임리스 모드 (Ctrl+B)" Click="OnFramelessClick">
+                        <TextBlock Text="▢" FontSize="14"/>
+                    </Button>
+                    <Button Style="{StaticResource OverlayIconButton}" ToolTip="설정 (F2)" Click="OnSettingsClick">
+                        <TextBlock Text="⚙" FontSize="14"/>
+                    </Button>
+                    <Button x:Name="BtnTopClose" Style="{StaticResource OverlayIconButton}" ToolTip="닫기" Click="OnCloseAppClick" Visibility="Collapsed">
+                        <TextBlock Text="✕" FontSize="13"/>
+                    </Button>
+                </StackPanel>
+                <TextBlock x:Name="TopTitleText" Text="" Foreground="#F5F5FA" FontSize="13" FontWeight="SemiBold"
+                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,12,0"/>
+            </DockPanel>
+        </Border>
+
+        <!-- CENTRAL OSD TOAST -->
+        <Border x:Name="OsdToast" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,58,0,0"
+                Background="{DynamicResource OverlayOsdBg}" BorderBrush="#44FFFFFF" BorderThickness="1"
+                CornerRadius="18" Padding="16,7" IsHitTestVisible="False" Visibility="Collapsed">
+            <TextBlock x:Name="OsdToastText" Text="" Foreground="#FFFFFF" FontSize="13" FontWeight="SemiBold"/>
+        </Border>
+
+        <!-- RIGHT PLAYLIST DRAWER -->
+        <Border x:Name="PlaylistDrawer" HorizontalAlignment="Right" VerticalAlignment="Stretch"
+                Width="300" Margin="0,46,0,84" Background="#EE1A1A20"
+                BorderBrush="#33FFFFFF" BorderThickness="1,1,0,1" CornerRadius="12,0,0,12"
+                Visibility="Collapsed">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <DockPanel Grid.Row="0" Margin="14,10,10,8">
+                    <Button DockPanel.Dock="Right" Style="{StaticResource OverlayIconButton}" Width="26" Height="26"
+                            Click="OnTogglePlaylistClick" ToolTip="닫기">
+                        <TextBlock Text="✕" FontSize="11"/>
+                    </Button>
+                    <TextBlock x:Name="PlaylistHeaderText" Text="재생목록 (0)" Foreground="#FFFFFF" FontWeight="SemiBold"
+                               FontSize="13" VerticalAlignment="Center"/>
+                </DockPanel>
+                <ListBox Grid.Row="1" x:Name="PlaylistListBox" Background="Transparent" BorderThickness="0"
+                         Foreground="#E5E5EE" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                         MouseDoubleClick="OnPlaylistItemDoubleClick" Padding="6,0,6,8">
+                    <ListBox.ItemContainerStyle>
+                        <Style TargetType="ListBoxItem">
+                            <Setter Property="Padding" Value="10,7"/>
+                            <Setter Property="Margin" Value="0,1"/>
+                            <Setter Property="Cursor" Value="Hand"/>
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="ListBoxItem">
+                                        <Border x:Name="Bd" Background="Transparent" CornerRadius="7" Padding="{TemplateBinding Padding}">
+                                            <ContentPresenter/>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="Bd" Property="Background" Value="#22FFFFFF"/>
+                                            </Trigger>
+                                            <Trigger Property="IsSelected" Value="True">
+                                                <Setter TargetName="Bd" Property="Background" Value="#3AC4B5FD"/>
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                        </Style>
+                    </ListBox.ItemContainerStyle>
+                </ListBox>
+            </Grid>
+        </Border>
+
+        <!-- HOVER THUMBNAIL PREVIEW POPUP (positioned above seek bar) -->
+        <Canvas x:Name="ThumbOverlayCanvas" IsHitTestVisible="False">
+            <Border x:Name="ThumbPreviewCard" Visibility="Collapsed"
+                    Background="#F016161B" BorderBrush="#66C4B5FD" BorderThickness="1"
+                    CornerRadius="8" Padding="4">
+                <StackPanel>
+                    <Border x:Name="ThumbImageFrame" Width="200" Height="112" CornerRadius="5"
+                            Background="#0C0C10" ClipToBounds="True" Visibility="Collapsed">
+                        <Image x:Name="ThumbPreviewImage" Stretch="Uniform"/>
+                    </Border>
+                    <TextBlock x:Name="ThumbPreviewTimeText" Text="00:00" Foreground="#FFFFFF"
+                               FontSize="11.5" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="4,3,4,1"/>
+                </StackPanel>
+            </Border>
+        </Canvas>
+
+        <!-- BOTTOM CONTROL BAR -->
+        <Border x:Name="BottomBar" VerticalAlignment="Bottom" Margin="12,0,12,10"
+                Background="{DynamicResource OverlayGlassBg}" BorderBrush="#28FFFFFF" BorderThickness="1"
+                CornerRadius="12" Padding="12,8,12,8" Visibility="Collapsed"
+                MouseEnter="OnControlsMouseEnter" MouseLeave="OnControlsMouseLeave">
+            <StackPanel>
+                <!-- Custom Seek Bar with Hover Preview & A-B Loop Highlight -->
+                <Grid x:Name="SeekBarHost" Height="18" Background="Transparent" Cursor="Hand"
+                      Margin="2,0,2,5"
+                      MouseMove="OnSeekBarMouseMove"
+                      MouseLeave="OnSeekBarMouseLeave"
+                      MouseLeftButtonDown="OnSeekBarMouseDown"
+                      MouseLeftButtonUp="OnSeekBarMouseUp">
+                    <Border x:Name="SeekTrackBg" Height="4" CornerRadius="2" Background="#40FFFFFF" VerticalAlignment="Center"/>
+                    <Border x:Name="SeekAbHighlight" Height="4" CornerRadius="2" Background="#BBFDE047"
+                            HorizontalAlignment="Left" VerticalAlignment="Center" Visibility="Collapsed"/>
+                    <Border x:Name="SeekProgressFill" Height="4" CornerRadius="2" Background="{DynamicResource BaeAccent}"
+                            HorizontalAlignment="Left" VerticalAlignment="Center" Width="0"/>
+                    <Ellipse x:Name="SeekThumbDot" Width="12" Height="12" Fill="{DynamicResource BaeAccent}"
+                             Stroke="#FFFFFF" StrokeThickness="1.5" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                </Grid>
+
+                <!-- Controls Row -->
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Left: Transport + Volume + Time -->
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button Style="{StaticResource OverlayIconButton}" Click="OnPrevFileClick" ToolTip="이전 파일 (PgUp)">
+                            <TextBlock Text="⏮" FontSize="12"/>
+                        </Button>
+                        <Button x:Name="BtnPlayPause" Style="{StaticResource OverlayIconButton}" Click="OnPlayPauseClick" ToolTip="재생/일시정지 (Space)">
+                            <TextBlock x:Name="PlayPauseIcon" Text="▶" FontSize="14"/>
+                        </Button>
+                        <Button Style="{StaticResource OverlayIconButton}" Click="OnNextFileClick" ToolTip="다음 파일 (PgDn)">
+                            <TextBlock Text="⏭" FontSize="12"/>
+                        </Button>
+
+                        <Button x:Name="BtnMute" Style="{StaticResource OverlayIconButton}" Click="OnMuteClick" ToolTip="음소거 (M)" Margin="4,0,0,0">
+                            <TextBlock x:Name="MuteIcon" Text="🔊" FontSize="13"/>
+                        </Button>
+                        <Slider x:Name="VolumeSlider" Style="{StaticResource VioletSlider}" Width="76"
+                                Minimum="0" Maximum="150" Value="80" VerticalAlignment="Center" Margin="2,0,10,0"
+                                ValueChanged="OnVolumeSliderChanged"/>
+
+                        <TextBlock x:Name="TimeText" Text="00:00 / 00:00" Foreground="#E0E0EA" FontSize="12"
+                                   FontFamily="Consolas, Segoe UI" VerticalAlignment="Center"/>
+                    </StackPanel>
+
+                    <!-- Right: Speed, Sub, Video Adjust, Screenshot, Playlist, Fullscreen -->
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button x:Name="BtnSpeedChip" Style="{StaticResource OverlayChipButton}" Content="1.0x"
+                                Click="OnSpeedChipClick" ToolTip="배속 변경 (C/X/Z)" Margin="0,0,5,0"/>
+                        <Button x:Name="BtnSubChip" Style="{StaticResource OverlayChipButton}" Content="자막"
+                                Click="OnSubChipClick" ToolTip="자막 트랙 / 외부 자막 (Alt+L)" Margin="0,0,5,0"/>
+                        <Button Style="{StaticResource OverlayIconButton}" Click="OnVideoAdjustClick" ToolTip="화면 조절 (비율/회전/밝기)">
+                            <TextBlock Text="◐" FontSize="14"/>
+                        </Button>
+                        <Button Style="{StaticResource OverlayIconButton}" Click="OnScreenshotClick" ToolTip="스크린샷 저장 (Ctrl+E)">
+                            <TextBlock Text="📷" FontSize="12"/>
+                        </Button>
+                        <Button Style="{StaticResource OverlayIconButton}" Click="OnTogglePlaylistClick" ToolTip="재생목록 (F6)">
+                            <TextBlock Text="☰" FontSize="13"/>
+                        </Button>
+                        <Button Style="{StaticResource OverlayIconButton}" Click="OnFullscreenClick" ToolTip="전체화면 (Enter)">
+                            <TextBlock x:Name="FullscreenIcon" Text="⛶" FontSize="14"/>
+                        </Button>
+                    </StackPanel>
+                </Grid>
+            </StackPanel>
+        </Border>
+    </Grid>
+</Window>
