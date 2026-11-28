@@ -1,0 +1,128 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+    <sys:String x:Key="AppTitle">FPlayer</sys:String>
+    <sys:String x:Key="EmptyHeadline">Drop a video or audio file here, or open one</sys:String>
+    <sys:String x:Key="EmptyHint">Supports MP4 · MKV · AVI · MOV · MP3 · FLAC · SMI/SRT/ASS Subtitles</sys:String>
+    <sys:String x:Key="BtnOpenFile">Open File</sys:String>
+    <sys:String x:Key="BtnOpenFolder">Open Folder</sys:String>
+    <sys:String x:Key="BtnOpenSub">Subtitle</sys:String>
+    <sys:String x:Key="BtnAddFiles">Add</sys:String>
+    <sys:String x:Key="BtnClearList">Clear</sys:String>
+    <sys:String x:Key="BtnSettings">Settings</sys:String>
+    <sys:String x:Key="BtnClose">Close</sys:String>
+    <sys:String x:Key="BtnReset">Reset</sys:String>
+
+    <!-- Settings Window -->
+    <sys:String x:Key="SettingsTitle">FPlayer Settings</sys:String>
+    <sys:String x:Key="SettingsSubtitle">Clean, ad-free portable media player with zero background update checks or telemetry.</sys:String>
+    <sys:String x:Key="SettingsTabGeneral">General</sys:String>
+    <sys:String x:Key="SettingsTabShortcuts">Shortcuts</sys:String>
+    <sys:String x:Key="SettingsTabIntegration">Windows</sys:String>
+    <sys:String x:Key="SettingsTabAbout">About · Licenses</sys:String>
+
+    <sys:String x:Key="SettingsAppearance">Appearance &amp; Language</sys:String>
+    <sys:String x:Key="SettingsTheme">Theme</sys:String>
+    <sys:String x:Key="ThemeDark">Dark (Fluent Dark)</sys:String>
+    <sys:String x:Key="ThemeLight">Light</sys:String>
+    <sys:String x:Key="ThemeSystem">Follow Windows</sys:String>
+    <sys:String x:Key="SettingsLang">Language</sys:String>
+
+    <sys:String x:Key="SettingsPlayback">Playback &amp; Subtitles</sys:String>
+    <sys:String x:Key="OptHwDec">GPU Hardware Decoding (D3D11VA)</sys:String>
+    <sys:String x:Key="OptResume">Remember playback resume position</sys:String>
+    <sys:String x:Key="OptAutoPlaylist">Auto-load sibling media files in folder</sys:String>
+    <sys:String x:Key="OptPitch">Audio pitch correction on speed change</sys:String>
+    <sys:String x:Key="OptHoverThumb">Seek bar hover thumbnail preview</sys:String>
+    <sys:String x:Key="OptSubFont">Subtitle Font / Size / Position</sys:String>
+    <sys:String x:Key="OptSubEncoding">SMI Subtitle Encoding</sys:String>
+    <sys:String x:Key="TipSubEncoding">Auto mode validates UTF-8 first and falls back to Korean CP949 (EUC-KR).</sys:String>
+    <sys:String x:Key="EncAuto">Auto (UTF-8 → CP949)</sys:String>
+
+    <!-- Shortcuts Tab -->
+    <sys:String x:Key="ShortcutsTip">Click any shortcut button and press your desired key combination. Esc cancels, Backspace clears.</sys:String>
+    <sys:String x:Key="BtnResetShortcuts">Restore PotPlayer Defaults</sys:String>
+    <sys:String x:Key="ShortcutPressKey">Press a key...</sys:String>
+
+    <!-- Shortcut Categories & Labels -->
+    <sys:String x:Key="KbCatPlayback">Playback &amp; Seek</sys:String>
+    <sys:String x:Key="KbCatAudioSub">Audio &amp; Subtitles</sys:String>
+    <sys:String x:Key="KbCatVideoWin">Video &amp; Window</sys:String>
+    <sys:String x:Key="KbCatTools">Capture &amp; UI</sys:String>
+
+    <sys:String x:Key="KbActPlayPause">Play / Pause</sys:String>
+    <sys:String x:Key="KbActStop">Stop</sys:String>
+    <sys:String x:Key="KbActSeekBack5">Seek Back 5s</sys:String>
+    <sys:String x:Key="KbActSeekForward5">Seek Forward 5s</sys:String>
+    <sys:String x:Key="KbActSeekBack30">Seek Back 30s</sys:String>
+    <sys:String x:Key="KbActSeekForward30">Seek Forward 30s</sys:String>
+    <sys:String x:Key="KbActFramePrev">Previous Frame</sys:String>
+    <sys:String x:Key="KbActFrameNext">Next Frame</sys:String>
+    <sys:String x:Key="KbActSpeedDown">Speed Down (-0.1x)</sys:String>
+    <sys:String x:Key="KbActSpeedUp">Speed Up (+0.1x)</sys:String>
+    <sys:String x:Key="KbActSpeedReset">Reset Speed (1.0x)</sys:String>
+    <sys:String x:Key="KbActAbLoopA">A-B Loop Start (A)</sys:String>
+    <sys:String x:Key="KbActAbLoopB">A-B Loop End (B)</sys:String>
+    <sys:String x:Key="KbActAbLoopClear">Clear A-B Loop</sys:String>
+    <sys:String x:Key="KbActPrevFile">Previous File</sys:String>
+    <sys:String x:Key="KbActNextFile">Next File</sys:String>
+    <sys:String x:Key="KbActVolumeUp">Volume Up (+5%)</sys:String>
+    <sys:String x:Key="KbActVolumeDown">Volume Down (-5%)</sys:String>
+    <sys:String x:Key="KbActMute">Toggle Mute</sys:String>
+    <sys:String x:Key="KbActCycleAudio">Cycle Audio Track</sys:String>
+    <sys:String x:Key="KbActToggleSub">Toggle Subtitles</sys:String>
+    <sys:String x:Key="KbActCycleSub">Cycle Subtitle Track</sys:String>
+    <sys:String x:Key="KbActSubSyncMinus">Subtitle Delay -0.5s</sys:String>
+    <sys:String x:Key="KbActSubSyncPlus">Subtitle Delay +0.5s</sys:String>
+    <sys:String x:Key="KbActSubSyncReset">Reset Subtitle Delay</sys:String>
+    <sys:String x:Key="KbActFullscreen">Toggle Fullscreen</sys:String>
+    <sys:String x:Key="KbActExitFullscreen">Exit Fullscreen</sys:String>
+    <sys:String x:Key="KbActAlwaysOnTop">Always on Top</sys:String>
+    <sys:String x:Key="KbActFrameless">Frameless Mini Mode</sys:String>
+    <sys:String x:Key="KbActSizeHalf">Window Size 0.5x</sys:String>
+    <sys:String x:Key="KbActSizeOriginal">Window Size 1.0x</sys:String>
+    <sys:String x:Key="KbActSizeDouble">Window Size 2.0x</sys:String>
+    <sys:String x:Key="KbActAspectRatio">Cycle Aspect Ratio</sys:String>
+    <sys:String x:Key="KbActRotate90">Rotate 90°</sys:String>
+    <sys:String x:Key="KbActFlipH">Flip Horizontal</sys:String>
+    <sys:String x:Key="KbActAudioMini">Toggle Audio Mini Mode</sys:String>
+    <sys:String x:Key="KbActShotOrig">Screenshot (Original)</sys:String>
+    <sys:String x:Key="KbActShotSub">Screenshot (With Subtitles)</sys:String>
+    <sys:String x:Key="KbActShotClip">Copy Screenshot to Clipboard</sys:String>
+    <sys:String x:Key="KbActPlaylist">Toggle Playlist</sys:String>
+    <sys:String x:Key="KbActOpenFile">Open File</sys:String>
+    <sys:String x:Key="KbActSettings">Open Settings</sys:String>
+
+    <!-- Windows Integration Tab -->
+    <sys:String x:Key="SettingsAssocTitle">File Associations &amp; Per-Extension Icons</sys:String>
+    <sys:String x:Key="SettingsAssocDesc">Registers per-extension ProgIDs and colored icons under HKCU. On Windows 11, click [Default Apps] after registering to select FPlayer.</sys:String>
+    <sys:String x:Key="StatusRegistered">● Registered</sys:String>
+    <sys:String x:Key="StatusUnregistered">○ Not Registered</sys:String>
+    <sys:String x:Key="BtnRegisterShort">Register</sys:String>
+    <sys:String x:Key="BtnUnregisterShort">Unregister</sys:String>
+    <sys:String x:Key="BtnDefaultAppsShort">Default Apps</sys:String>
+    <sys:String x:Key="SettingsEngineTitle">Media Engine (LGPL libmpv)</sys:String>
+    <sys:String x:Key="SettingsEngineDesc">FPlayer dynamically loads libmpv-2.dll from this folder without static linking. You may replace it with any compatible LGPL build.</sys:String>
+    <sys:String x:Key="BtnOpenEngineFolder">Open Engine Folder</sys:String>
+
+    <!-- About & Update Tab -->
+    <sys:String x:Key="UpdateManualNote">No automatic background update checks. Only checks GitHub Releases when you click [Check Updates], with SHA-256 verification.</sys:String>
+    <sys:String x:Key="BtnCheckUpdate">Check Updates</sys:String>
+    <sys:String x:Key="BtnInstallUpdate">Download &amp; Apply</sys:String>
+    <sys:String x:Key="BtnOpenReleases">Releases</sys:String>
+    <sys:String x:Key="SettingsLicense">Open-Source &amp; Third-Party Licenses</sys:String>
+    <sys:String x:Key="LabelConfigFile">Config File</sys:String>
+
+    <!-- Context Menu & Popovers -->
+    <sys:String x:Key="MenuOpenFile">Open File...</sys:String>
+    <sys:String x:Key="MenuOpenSubtitle">Load External Subtitle...</sys:String>
+    <sys:String x:Key="MenuVideoAdjust">Video Adjustments (Aspect/Rotate/Color)</sys:String>
+    <sys:String x:Key="MenuAudioTracks">Audio Tracks</sys:String>
+    <sys:String x:Key="MenuSubtitleTracks">Subtitle Tracks</sys:String>
+    <sys:String x:Key="MenuSubtitleOff">Disable Subtitles</sys:String>
+    <sys:String x:Key="MenuScreenshot">Screenshot</sys:String>
+    <sys:String x:Key="MenuWindow">Window Mode</sys:String>
+    <sys:String x:Key="MenuPlaylist">Playlist</sys:String>
+    <sys:String x:Key="MenuSettings">Settings...</sys:String>
+    <sys:String x:Key="AudioNoLyrics">No matching .lrc lyrics file found</sys:String>
+</ResourceDictionary>

@@ -1,0 +1,18 @@
+<Window x:Class="FPlayer.App.Views.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:FPlayer.App.Controls"
+        Style="{StaticResource FPlayerWindowStyle}"
+        Title="FPlayer"
+        Width="1360" Height="900"
+        MinWidth="380" MinHeight="160"
+        Background="#0C0C0E"
+        AllowDrop="True"
+        WindowStartupLocation="CenterScreen"
+        PreviewKeyDown="OnMainPreviewKeyDown"
+        DragOver="OnMainDragOver"
+        Drop="OnMainDrop">
+    <Grid x:Name="HostContainer" Background="#0C0C0E">
+        <controls:MpvVideoHost x:Name="VideoHost"/>
+    </Grid>
+</Window>
