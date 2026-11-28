@@ -1,0 +1,22 @@
+CLAUDE.md
+AGENTS.md
+.claude
+.agents/
+.codex/hooks.json
+temp/
+
+# .NET / Build artifacts
+bin/
+obj/
+dist/
+.vs/
+*.user
+*.suo
+
+# Fetched third-party engine binaries (downloaded via scripts/fetch_libmpv.ps1)
+assets/mpv/
+
+# Local portable settings
+FPlayer.json
+FPlayer.resume.json
+

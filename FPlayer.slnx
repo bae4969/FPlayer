@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/FPlayer.App/FPlayer.App.csproj" />
+    <Project Path="src/FPlayer.Core/FPlayer.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/FPlayer.Tests/FPlayer.Tests.csproj" />
+  </Folder>
+</Solution>
