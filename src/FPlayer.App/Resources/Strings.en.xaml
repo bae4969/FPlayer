@@ -94,10 +94,11 @@
     <sys:String x:Key="KbActSettings">Open Settings</sys:String>
 
     <!-- Windows Integration Tab -->
-    <sys:String x:Key="SettingsAssocTitle">File Associations &amp; Per-Extension Icons</sys:String>
-    <sys:String x:Key="SettingsAssocDesc">Registers per-extension ProgIDs and colored icons under HKCU. On Windows 11, click [Default Apps] after registering to select FPlayer.</sys:String>
+    <sys:String x:Key="SettingsAssocTitle">File Associations</sys:String>
+    <sys:String x:Key="SettingsAssocDesc">Registers per-extension ProgIDs and colored icons under HKCU. On Windows 11, extensions already locked to another app require confirmation in Windows Default Apps.</sys:String>
     <sys:String x:Key="StatusRegistered">● Registered</sys:String>
     <sys:String x:Key="StatusUnregistered">○ Not Registered</sys:String>
+    <sys:String x:Key="BtnConnectAllAssoc">Connect All</sys:String>
     <sys:String x:Key="BtnRegisterShort">Register</sys:String>
     <sys:String x:Key="BtnUnregisterShort">Unregister</sys:String>
     <sys:String x:Key="BtnDefaultAppsShort">Default Apps</sys:String>

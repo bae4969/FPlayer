@@ -95,9 +95,10 @@
 
     <!-- Windows Integration Tab -->
     <sys:String x:Key="SettingsAssocTitle">확장자 연결 및 전용 아이콘</sys:String>
-    <sys:String x:Key="SettingsAssocDesc">사용자 영역(HKCU)에 영상·음원 확장자별 ProgID와 컬러 아이콘을 등록합니다. Windows 11에서는 등록 후 [기본 앱] 버튼으로 기본 플레이어를 지정할 수 있습니다.</sys:String>
+    <sys:String x:Key="SettingsAssocDesc">사용자 영역(HKCU)에 영상·음원 확장자별 ProgID와 컬러 아이콘을 등록합니다. Windows 11에서 이미 다른 앱에 고정된 확장자는 Windows 기본 앱 설정에서 최종 확인이 필요합니다.</sys:String>
     <sys:String x:Key="StatusRegistered">● 등록됨</sys:String>
     <sys:String x:Key="StatusUnregistered">○ 미등록</sys:String>
+    <sys:String x:Key="BtnConnectAllAssoc">모든 확장자 연결</sys:String>
     <sys:String x:Key="BtnRegisterShort">등록</sys:String>
     <sys:String x:Key="BtnUnregisterShort">해제</sys:String>
     <sys:String x:Key="BtnDefaultAppsShort">기본 앱</sys:String>

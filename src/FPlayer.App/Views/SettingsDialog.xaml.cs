@@ -20,6 +20,7 @@ public partial class SettingsDialog : Window
     private readonly Dictionary<PlayerAction, Button> _shortcutButtons = new();
 
     private bool _initializing = true;
+    private string _activeTab = "General";
     private PlayerAction? _capturingAction;
     private UpdateCheckResult? _latestRelease;
 
@@ -43,6 +44,12 @@ public partial class SettingsDialog : Window
         RefreshIntegrationBadges();
         LoadLicenseText();
         SelectTab("General");
+
+        Activated += (_, _) =>
+        {
+            if (IsLoaded && _activeTab == "Integration")
+                RefreshAssociationStatusUi();
+        };
 
         _initializing = false;
     }
@@ -93,6 +100,7 @@ public partial class SettingsDialog : Window
     private void SelectTab(string tab)
     {
         CancelShortcutCapture();
+        _activeTab = tab;
         PanelGeneral.Visibility = tab == "General" ? Visibility.Visible : Visibility.Collapsed;
         PanelShortcuts.Visibility = tab == "Shortcuts" ? Visibility.Visible : Visibility.Collapsed;
         PanelIntegration.Visibility = tab == "Integration" ? Visibility.Visible : Visibility.Collapsed;
@@ -102,6 +110,9 @@ public partial class SettingsDialog : Window
         ApplyTabStyle(TabBtnShortcuts, tab == "Shortcuts");
         ApplyTabStyle(TabBtnIntegration, tab == "Integration");
         ApplyTabStyle(TabBtnAbout, tab == "About");
+
+        if (tab == "Integration" && IsLoaded)
+            RefreshAssociationStatusUi();
     }
 
     private void ApplyTabStyle(Button btn, bool active)
@@ -275,29 +286,96 @@ public partial class SettingsDialog : Window
 
     // ── Windows Integration Tab ─────────────────────────────────────────────
 
-    private void RefreshIntegrationBadges()
+    private void RefreshIntegrationBadges() => RefreshAssociationStatusUi();
+
+    private IReadOnlyList<ExtensionAssociationStatus> RefreshAssociationStatusUi()
     {
-        bool registered = FileAssociationService.IsRegistered();
-        BadgeAssoc.Background = registered
-            ? new SolidColorBrush(Color.FromArgb(0x28, 0x6C, 0xCB, 0x5F))
-            : (Brush)FindResource("BaeSurfaceAlt");
-        BadgeAssocText.Text = LocalizationManager.Get(registered ? "StatusRegistered" : "StatusUnregistered");
-        BadgeAssocText.Foreground = (Brush)FindResource(registered ? "BaeSuccess" : "BaeTextDim");
+        var statuses = FileAssociationService.GetExtensionStatuses();
+        bool ko = LocalizationManager.CurrentLanguage == "ko";
+        int total = statuses.Count;
+        int effectiveCount = statuses.Count(s => s.IsEffectiveDefaultFPlayer);
+        int registeredCount = statuses.Count(s => s.IsRegisteredByFPlayer);
+
+        if (effectiveCount == total && total > 0)
+        {
+            var successColor = (Color)FindResource("BaeSuccessColor");
+            BadgeAssoc.Background = new SolidColorBrush(Color.FromArgb(38, successColor.R, successColor.G, successColor.B));
+            BadgeAssocText.Foreground = (Brush)FindResource("BaeSuccess");
+            BadgeAssocText.Text = ko ? $"● {effectiveCount}/{total} 연결됨" : $"● {effectiveCount}/{total} linked";
+        }
+        else if (registeredCount > 0 || effectiveCount > 0)
+        {
+            var warnColor = (Color)FindResource("BaeWarnColor");
+            BadgeAssoc.Background = new SolidColorBrush(Color.FromArgb(32, warnColor.R, warnColor.G, warnColor.B));
+            BadgeAssocText.Foreground = (Brush)FindResource("BaeWarn");
+            BadgeAssocText.Text = ko ? $"● {effectiveCount}/{total} 연결됨" : $"● {effectiveCount}/{total} linked";
+        }
+        else
+        {
+            BadgeAssoc.Background = (Brush)FindResource("BaeSurfaceAlt");
+            BadgeAssocText.Foreground = (Brush)FindResource("BaeTextDim");
+            BadgeAssocText.Text = LocalizationManager.Get("StatusUnregistered");
+        }
+
+        BadgeAssoc.ToolTip = BuildAssociationSummaryTooltip(statuses, ko);
+        return statuses;
     }
 
-    private void OnRegisterAssoc(object sender, RoutedEventArgs e)
+    private static string BuildAssociationSummaryTooltip(IReadOnlyList<ExtensionAssociationStatus> statuses, bool ko)
+    {
+        var lines = new List<string>();
+        var linked = statuses.Where(s => s.IsEffectiveDefaultFPlayer).Select(s => s.Extension).ToList();
+        var locked = statuses.Where(s => s.IsLockedByOtherApp)
+            .Select(s => $"{s.Extension} ({FileAssociationService.FormatProgIdDisplayName(s.EffectiveProgId, ko)})")
+            .ToList();
+        var unassigned = statuses.Where(s => !s.IsEffectiveDefaultFPlayer && !s.IsLockedByOtherApp)
+            .Select(s => s.Extension)
+            .ToList();
+
+        if (linked.Count > 0)
+            lines.Add(ko ? $"FPlayer 연결 ({linked.Count}): {string.Join(", ", linked)}"
+                         : $"Linked to FPlayer ({linked.Count}): {string.Join(", ", linked)}");
+        if (locked.Count > 0)
+            lines.Add(ko ? $"다른 앱 고정 ({locked.Count}): {string.Join(", ", locked)}"
+                         : $"Locked to other app ({locked.Count}): {string.Join(", ", locked)}");
+        if (unassigned.Count > 0)
+            lines.Add(ko ? $"미연결 ({unassigned.Count}): {string.Join(", ", unassigned)}"
+                         : $"Unassigned ({unassigned.Count}): {string.Join(", ", unassigned)}");
+
+        return string.Join("\n", lines);
+    }
+
+    private void OnConnectAllAssoc(object sender, RoutedEventArgs e)
     {
         try
         {
             var exe = Environment.ProcessPath ?? string.Empty;
             if (string.IsNullOrWhiteSpace(exe)) return;
-            FileAssociationService.Register(exe);
-            RefreshIntegrationBadges();
-            ShowIntegrationFeedback("확장자 연결 및 전용 아이콘이 등록되었습니다. Windows 11에서는 [기본 앱]에서 FPlayer를 선택하세요.");
+            FileAssociationService.RegisterAll(exe);
+            var statuses = RefreshAssociationStatusUi();
+            int total = statuses.Count;
+            int linked = statuses.Count(s => s.IsEffectiveDefaultFPlayer);
+            int locked = statuses.Count(s => s.IsLockedByOtherApp);
+            bool ko = LocalizationManager.CurrentLanguage == "ko";
+
+            if (locked == 0)
+            {
+                ShowIntegrationFeedback(ko
+                    ? $"모든 확장자({total}개)가 FPlayer로 연결되었습니다."
+                    : $"All {total} extensions are now linked to FPlayer.");
+            }
+            else
+            {
+                FileAssociationService.OpenWindowsDefaultAppsSettings();
+                ShowIntegrationFeedback(ko
+                    ? $"{total}개 확장자를 등록했습니다(즉시 연결 {linked}개). 다른 앱에 고정된 {locked}개 확장자는 열린 Windows 기본 앱 창에서 FPlayer로 지정해 주세요."
+                    : $"Registered all {total} extensions ({linked} linked immediately). Assign the remaining {locked} app-locked extension(s) to FPlayer in Windows Default Apps.");
+            }
         }
         catch (Exception ex)
         {
-            ShowIntegrationFeedback($"등록 실패: {ex.Message}");
+            bool ko = LocalizationManager.CurrentLanguage == "ko";
+            ShowIntegrationFeedback(ko ? $"등록 실패: {ex.Message}" : $"Registration failed: {ex.Message}");
         }
     }
 
@@ -306,12 +384,16 @@ public partial class SettingsDialog : Window
         try
         {
             FileAssociationService.Unregister();
-            RefreshIntegrationBadges();
-            ShowIntegrationFeedback("FPlayer 확장자 연결이 해제되었습니다.");
+            RefreshAssociationStatusUi();
+            bool ko = LocalizationManager.CurrentLanguage == "ko";
+            ShowIntegrationFeedback(ko
+                ? "FPlayer 확장자 연결이 해제되었습니다."
+                : "FPlayer file associations removed.");
         }
         catch (Exception ex)
         {
-            ShowIntegrationFeedback($"해제 실패: {ex.Message}");
+            bool ko = LocalizationManager.CurrentLanguage == "ko";
+            ShowIntegrationFeedback(ko ? $"해제 실패: {ex.Message}" : $"Removal failed: {ex.Message}");
         }
     }
 
